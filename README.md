@@ -7,6 +7,7 @@
 The **India Observable Sky Atlas** is a single-file interactive web app that shows what is visible in the night sky across all 28 Indian states and 8 union territories for every month of 2027.
 
 Instead of shipping a separate static sky chart for each edition of *Perihelion*, this page covers the full year in one place. Readers can pick any month and region to check IST-timed events, moon phases, seasonal sky conditions, dark-sky hubs, and meridian peak altitudes calculated for that state's latitude.
+
 [Hosted Live](https://sky-atlas-astra.netlify.app)
 
 ## Features
