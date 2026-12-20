@@ -60,3 +60,4 @@ Open-source under the [MIT License](https://www.google.com/search?q=LICENSE).
 ASTRA — Astronomy, AstroTech & Astrophysics Club  
 Indian Institute of Information Technology Surat  
 *Ad Astra*
+*Ad 🚀*
