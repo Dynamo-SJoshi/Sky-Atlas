@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>India Observable Sky Atlas (2027) — ASTRA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <style>
+    :root,
+    [data-theme="light"] {
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-subtle: #F4F5F7;
+      --ink: #111315;
+      --ink-muted: #555C66;
+      --border: #DCE0E5;
+      --border-strong: #9BA3AE;
+      --accent: #B45309;
+      --accent-soft: #FEF3C7;
+      --accent-ink: #FFFFFF;
+      --map-bg: #F7F8FA;
+      --map-stroke: #FFFFFF;
+      --z-alpine: #93B4D8;
+      --z-arid: #E2C58F;
+      --z-plains: #A9C99E;
+      --z-coastal: #8BC4BE;
+      --z-east: #C2A8D1;
+    }
+
+    [data-theme="dark"] {
+      --bg: #000000;
+      --surface: #0A0A0A;
+      --surface-subtle: #141414;
+      --ink: #F2F4F7;
+      --ink-muted: #9AA2AC;
+      --border: #262626;
+      --border-strong: #525252;
+      --accent: #E59A3E;
+      --accent-soft: rgba(229, 154, 62, 0.16);
+      --accent-ink: #000000;
+      --map-bg: #050505;
+      --map-stroke: #000000;
+      --z-alpine: #284768;
+      --z-arid: #5C4926;
+      --z-plains: #2A4932;
+      --z-coastal: #1E4B4B;
+      --z-east: #463259;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top masthead — flat ruled header, no pills */
+    .masthead {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .masthead-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-title {
+      font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+      font-size: 1.45rem;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Rectangular controls */
+    .btn {
+      appearance: none;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      line-height: 1.3;
+      transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-subtle);
+    }
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: var(--accent);
+      border-color: var(--ink);
+      color: var(--accent-ink);
+      opacity: 0.92;
+    }
+    .btn-primary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .page {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 24px 40px;
+    }
+
+    /* Page title & concise intro */
+    .intro {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+      font-size: clamp(1.85rem, 3vw, 2.5rem);
+      font-weight: 400;
+      margin: 0 0 4px 0;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+    .intro-lead {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      max-width: 660px;
+    }
+    .month-nav-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Unified Dropdown Control Bar */
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.2fr);
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 860px) {
+      .toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 520px) {
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+    }
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .control-label {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+    .control-select,
+    .control-input {
+      width: 100%;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      line-height: 1.35;
+      min-height: 36px;
+    }
+    .control-select:hover,
+    .control-input:hover {
+      border-color: var(--border-strong);
+    }
+    .control-select:focus-visible,
+    .control-input:focus-visible {
+      border-color: var(--accent);
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .month-control-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+    .month-control-row .control-select {
+      flex: 1 1 auto;
+    }
+
+    /* Main Split Workspace — flat ruled columns, no nested cards */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--surface);
+    }
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .map-pane {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+    @media (max-width: 920px) {
+      .map-pane {
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .pane-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-subtle);
+    }
+    .pane-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .pane-meta {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .map-stage {
+      position: relative;
+      background: var(--map-bg);
+      padding: 12px;
+      min-height: 460px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .map-stage svg {
+      width: 100%;
+      height: auto;
+      max-height: 580px;
+      display: block;
+    }
+
+    .state-link { cursor: pointer; }
+    .state-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .state-path {
+      stroke: var(--map-stroke);
+      stroke-width: 0.9;
+      stroke-linejoin: round;
+      transition: fill 0.14s ease, opacity 0.14s ease;
+    }
+    .state-link:hover .state-path {
+      stroke: var(--ink);
+      stroke-width: 1.6;
+    }
+    .state-link:focus-visible .state-path {
+      stroke: var(--accent);
+      stroke-width: 2.6;
+    }
+    .state-link.selected .state-path {
+      fill: var(--accent) !important;
+      stroke: var(--ink);
+      stroke-width: 1.6;
+    }
+    .state-link.dimmed .state-path {
+      opacity: 0.22;
+    }
+    .city-dot {
+      fill: var(--ink);
+      stroke: var(--surface);
+      stroke-width: 1.4;
+      pointer-events: none;
+    }
+
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      padding: 6px 10px;
+      border-radius: 3px;
+      font-size: 0.78rem;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      z-index: 20;
+      max-width: 230px;
+    }
+    .map-tooltip.visible { opacity: 1; }
+    .map-tooltip strong { display: block; font-weight: 600; color: var(--ink); }
+
+    .loading-state {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--ink-muted);
+      padding: 24px;
+      font-size: 0.86rem;
+      gap: 4px;
+    }
+
+    .legend {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      background: var(--surface);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      display: inline-block;
+    }
+
+    /* Right Detail Pane — editorial typography & hairline dividers */
+    .detail-pane {
+      display: flex;
+      flex-direction: column;
+    }
+    .detail-body {
+      padding: 20px;
+    }
+
+    .state-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .state-name {
+      font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+      font-size: 1.9rem;
+      font-weight: 400;
+      margin: 0;
+      line-height: 1.15;
+    }
+    .state-sub {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    /* Meridian Altitude Row — ruled table feel, not 3 nested boxes */
+    .alt-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--border);
+    }
+    .alt-cell {
+      padding: 12px 12px 12px 0;
+      border-right: 1px solid var(--border);
+    }
+    .alt-cell:not(:first-child) { padding-left: 12px; }
+    .alt-cell:last-child { border-right: 0; padding-right: 0; }
+    .alt-val {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--ink);
+      display: block;
+    }
+    .alt-label {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* Moon Phase Strip */
+    .moon-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    @media (max-width: 520px) {
+      .moon-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .moon-item span {
+      display: block;
+      color: var(--ink-muted);
+      font-size: 0.8125rem;
+    }
+    .moon-item strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Seasonal Conditions Note */
+    .sky-note {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.86rem;
+      color: var(--ink);
+    }
+    .sky-note strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Events Table / Ruled List */
+    .section-heading {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 16px 0 8px;
+    }
+    .event-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--border);
+    }
+    .event-row {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 12px;
+      align-items: baseline;
+    }
+    @media (max-width: 540px) {
+      .event-row { grid-template-columns: 1fr; gap: 2px; }
+    }
+    .event-date {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+    .event-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+    .event-desc {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .dark-spots {
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+    .dark-spots strong { color: var(--ink); font-weight: 600; }
+
+    .share-row {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .hash-readout {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    /* 36-Region Accessible Directory */
+    .directory {
+      margin-top: 24px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--surface);
+    }
+    .directory-grid {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 6px;
+    }
+    .dir-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--bg);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.8rem;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .dir-link:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-subtle);
+    }
+    .dir-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .dir-link.selected {
+      background: var(--surface-subtle);
+      border-color: var(--ink);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .dir-lat {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="brand-title">ASTRA</span>
+        <span class="brand-sub">India Observable Sky Atlas &middot; 2027 Almanac (IST)</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="btnTheme" type="button" aria-pressed="false">Dark mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <div>
+        <h1 id="pageHeading">India Sky Atlas &mdash; January 2027</h1>
+        <p class="intro-lead">Select a month of 2027 and any Indian state or union territory for IST-timed sky events, moon phases, meridian peak altitudes, and regional observing notes.</p>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="Atlas controls">
+      <div class="control-field">
+        <label class="control-label" for="monthSelect">Month (2027)</label>
+        <div class="month-control-row">
+          <button class="btn" id="btnPrevMonth" type="button" aria-label="Previous month">&larr;</button>
+          <select class="control-select" id="monthSelect" aria-label="Select month of 2027"></select>
+          <button class="btn" id="btnNextMonth" type="button" aria-label="Next month">&rarr;</button>
+        </div>
+      </div>
+
+      <div class="control-field">
+        <label class="control-label" for="stateSelect">State / Union Territory</label>
+        <select class="control-select" id="stateSelect" aria-label="Select state or union territory"></select>
+      </div>
+
+      <div class="control-field">
+        <label class="control-label" for="zoneSelect">Observing Zone</label>
+        <select class="control-select" id="zoneSelect" aria-label="Filter by observing zone">
+          <option value="all">All zones (36)</option>
+          <option value="alpine">High-Altitude Dark Sky</option>
+          <option value="arid">Western &amp; Arid Region</option>
+          <option value="plains">Northern / Central Plains</option>
+          <option value="coastal">Peninsular &amp; Coastal</option>
+          <option value="east">East &amp; Northeast Hills</option>
+        </select>
+      </div>
+
+      <div class="control-field">
+        <label class="control-label" for="stateSearch">Search</label>
+        <input class="control-input" id="stateSearch" type="search" placeholder="State..." aria-label="Search state or union territory" />
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="map-pane">
+        <div class="pane-head">
+          <span class="pane-title">Political Map of India</span>
+          <span class="pane-meta" id="mapStatus">28 States &middot; 8 UTs</span>
+        </div>
+        <div class="map-stage" id="mapStage">
+          <div class="loading-state" id="mapLoading">Loading India political boundaries&hellip;</div>
+          <svg id="indiaMap" viewBox="0 0 640 700" role="img" aria-label="Interactive political map of India with selectable states and union territories"></svg>
+          <div class="map-tooltip" id="mapTooltip" aria-hidden="true"></div>
+        </div>
+        <div class="legend" aria-label="Observing zone legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--z-alpine);"></span>High-Altitude</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--z-arid);"></span>Western / Arid</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--z-plains);"></span>Plains</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--z-coastal);"></span>Peninsular / Coastal</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--z-east);"></span>East &amp; NE</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--accent);"></span>Selected</span>
+        </div>
+      </div>
+
+      <aside class="detail-pane" id="detailPanel" aria-live="polite">
+        <div class="pane-head">
+          <span class="pane-title" id="detailPaneTitle">January 2027 Sky Brief</span>
+          <span class="pane-meta mono" id="detailHash">#2027-01/gujarat</span>
+        </div>
+        <div class="detail-body" id="detailContent"></div>
+      </aside>
+    </section>
+
+    <section class="directory" aria-label="Accessible directory of all 36 states and union territories">
+      <div class="pane-head">
+        <span class="pane-title">All States &amp; Union Territories</span>
+        <span class="pane-meta mono" id="dirCount">36 regions</span>
+      </div>
+      <div class="directory-grid" id="directoryGrid"></div>
+    </section>
+
+    <footer>
+      <span>ASTRA &middot; IIIT Surat &middot; Wing 01 (Observational Astronomy)</span>
+      <span>Planetary, eclipse &amp; lunar timings (IST; RA conjunctions) via Fred Espenak (AstroPixels.com). Meteor-shower peaks (IMO), Moon illumination, and J2000 meridian altitudes derived separately.</span>
+    </footer>
+  </main>
+
+  <script>
+    const ZONE_META = {
+      alpine:  { label: 'High-Altitude Dark Sky', cssVar: 'var(--z-alpine)' },
+      arid:    { label: 'Western & Arid Region',  cssVar: 'var(--z-arid)' },
+      plains:  { label: 'Northern / Central Plains', cssVar: 'var(--z-plains)' },
+      coastal: { label: 'Peninsular & Coastal',   cssVar: 'var(--z-coastal)' },
+      east:    { label: 'East & Northeast Hills', cssVar: 'var(--z-east)' }
+    };
+
+    const SEASON_WEATHER = {
+      spring: {
+        alpine:  'Crisp post-snowfall transparency on clear nights; freezing temperatures persist at high passes.',
+        arid:    'Dry, clear skies with warming evenings; light pre-summer dust can soften low horizons.',
+        plains:  'Warming, hazier evenings; best transparency shifts to post-midnight hours before dawn.',
+        coastal: 'Warm, humid evenings with coastal haze; pre-dawn hours offer the clearest Milky Way core views.',
+        east:    'Pre-monsoon afternoon thunderstorms (Nor’westers) can clear out into sharp post-midnight skies.'
+      },
+      monsoon: {
+        alpine:  'Rain-shadow Ladakh and Spiti remain among India’s clearest summer skies; outer Himalayan foothills see heavy cloud cover.',
+        arid:    'Passing monsoon clouds interrupt viewing; clear breaks between showers offer washed-clean air.',
+        plains:  'Southwest monsoon cloud cover dominates most nights; keep plans flexible for brief clear windows.',
+        coastal: 'Peak southwest monsoon clouds along the coasts and Ghats; rain-shadow interiors have better odds for clear breaks.',
+        east:    'Heavy monsoon cloud and rainfall limit observing; watch satellite loops for short midnight clearings.'
+      },
+      autumn: {
+        alpine:  'Post-monsoon skies turn crystal clear with cold, steady air—prime season before heavy winter snow.',
+        arid:    'Monsoon retreats early; dry, crisp nights return across desert and semi-arid regions.',
+        plains:  'Skies clear rapidly after monsoon withdrawal; comfortable evenings before winter fog sets in.',
+        coastal: 'West coast clears cleanly; Tamil Nadu and southern east coast watch for northeast monsoon showers.',
+        east:    'Monsoon withdraws into crisp, low-humidity autumn evenings with comfortable mountain seeing.'
+      }
+    };
+
+    // Verified J2000 declinations for seasonal meridian peak altitude calculations
+    const SEASON_TARGETS = {
+      winter: [
+        { name: 'Orion M42', dec: -5.4 },
+        { name: 'Betelgeuse', dec: 7.4 },
+        { name: 'Sirius', dec: -16.7 }
+      ],
+      spring: [
+        { name: 'Regulus', dec: 11.97 },
+        { name: 'Spica', dec: -11.16 },
+        { name: 'Arcturus', dec: 19.18 }
+      ],
+      monsoon: [
+        { name: 'Antares', dec: -26.43 },
+        { name: 'Vega', dec: 38.78 },
+        { name: 'Altair', dec: 8.87 }
+      ],
+      autumn: [
+        { name: 'Fomalhaut', dec: -29.62 },
+        { name: 'Andromeda M31', dec: 41.27 },
+        { name: 'Pleiades M45', dec: 24.12 }
+      ]
+    };
+
+    // All 28 States + 8 Union Territories (36 regions)
+    const STATES = [
+      { id: 'andhra-pradesh', name: 'Andhra Pradesh', type: 'State', city: 'Amaravati', lat: 16.51, lon: 80.52, zone: 'coastal', winterWeather: 'Mild, dry winter evenings; coastal breeze near Bay of Bengal.', spot: 'Lambasingi, Araku Valley, Horsley Hills' },
+      { id: 'arunachal-pradesh', name: 'Arunachal Pradesh', type: 'State', city: 'Itanagar', lat: 27.08, lon: 93.61, zone: 'east', winterWeather: 'Crisp mountain skies; earliest sunrise & sunset in India (roughly 70–90 minutes earlier than western India).', spot: 'Ziro Valley, Tawang, Mechuka' },
+      { id: 'assam', name: 'Assam', type: 'State', city: 'Dispur', lat: 26.14, lon: 91.79, zone: 'east', winterWeather: 'Brahmaputra valley morning mist; clearer higher elevations after midnight.', spot: 'Kaziranga fringes, Haflong, Dipor Bil outskirts' },
+      { id: 'bihar', name: 'Bihar', type: 'State', city: 'Patna', lat: 25.59, lon: 85.14, zone: 'plains', winterWeather: 'Cool winter nights; watch for Gangetic plain fog reducing pre-dawn horizon visibility.', spot: 'Valmiki Tiger Reserve fringes, Rajgir hills' },
+      { id: 'chhattisgarh', name: 'Chhattisgarh', type: 'State', city: 'Raipur', lat: 21.25, lon: 81.63, zone: 'plains', winterWeather: 'Pleasant, mostly dry central skies with dark-sky pockets outside industrial belts.', spot: 'Barnawapara, Mainpat plateau, Bastar outskirts' },
+      { id: 'goa', name: 'Goa', type: 'State', city: 'Panaji', lat: 15.50, lon: 73.83, zone: 'coastal', winterWeather: 'Dry winter nights and warm coastal air; mild marine haze low on the western horizon.', spot: 'Netravali, Chorla Ghat, South Goa rural hills' },
+      { id: 'gujarat', name: 'Gujarat', type: 'State', city: 'IIIT Surat (Kholvad)', lat: 21.27, lon: 72.95, zone: 'arid', winterWeather: 'ASTRA home campus (Kholvad, Kamrej, ~17 km NE of Surat). Mild, clear winter nights in south Gujarat; inland and Kutch skies are drier.', spot: 'White Rann of Kutch, Dang forests, Mount Abu border' },
+      { id: 'haryana', name: 'Haryana', type: 'State', city: 'Chandigarh', lat: 30.73, lon: 76.78, zone: 'plains', winterWeather: 'Cold winter air; frequent shallow fog after midnight—plan evening viewing before fog thickens.', spot: 'Morni Hills, Aravalli fringes (Mangar/Damdama)' },
+      { id: 'himachal-pradesh', name: 'Himachal Pradesh', type: 'State', city: 'Shimla', lat: 31.10, lon: 77.17, zone: 'alpine', winterWeather: 'High-altitude transparency on cloud-free nights; sub-zero cold-weather gear required.', spot: 'Spiti Valley, Chitkul, Kalpa, Kaza' },
+      { id: 'jharkhand', name: 'Jharkhand', type: 'State', city: 'Ranchi', lat: 23.34, lon: 85.31, zone: 'east', winterWeather: 'Crisp plateau nights with moderate dew; strong transparency away from coal-belt dust.', spot: 'Netarhat plateau, Betla outskirts, Hazaribagh' },
+      { id: 'karnataka', name: 'Karnataka', type: 'State', city: 'Bengaluru', lat: 12.97, lon: 77.59, zone: 'coastal', winterWeather: 'Cool Deccan evenings and clear winter skies; southern stars climb notably high.', spot: 'Chikmagalur, Coorg, Hampi' },
+      { id: 'kerala', name: 'Kerala', type: 'State', city: 'Thiruvananthapuram', lat: 8.52, lon: 76.94, zone: 'coastal', winterWeather: 'Tropical winter clarity; southern constellations reach their highest altitude in mainland India.', spot: 'Ponmudi, Munnar hills, Wayanad dark pockets' },
+      { id: 'madhya-pradesh', name: 'Madhya Pradesh', type: 'State', city: 'Bhopal', lat: 23.26, lon: 77.41, zone: 'plains', winterWeather: 'Dry central winter air near the Tropic of Cancer—balanced north–south sky framing.', spot: 'Pachmarhi, Bandhavgarh outskirts, Pench buffer' },
+      { id: 'maharashtra', name: 'Maharashtra', type: 'State', city: 'Mumbai', lat: 19.08, lon: 72.88, zone: 'coastal', winterWeather: 'Clear Deccan interiors; mild coastal haze near Mumbai—Western Ghats offer crisp skies.', spot: 'Bhandardara, Velhe, Naneghat, Tadoba buffer' },
+      { id: 'manipur', name: 'Manipur', type: 'State', city: 'Imphal', lat: 24.82, lon: 93.94, zone: 'east', winterWeather: 'Cool dry hill nights; early eastern twilight moves evening stargazing starts earlier in IST.', spot: 'Ukhrul hills, Loktak Lake fringes' },
+      { id: 'meghalaya', name: 'Meghalaya', type: 'State', city: 'Shillong', lat: 25.58, lon: 91.89, zone: 'east', winterWeather: 'Crisp high-plateau winter air between passing valley clouds; dress for cold wind.', spot: 'Dawki outskirts, Cherrapunji ridges, Mawphlang' },
+      { id: 'mizoram', name: 'Mizoram', type: 'State', city: 'Aizawl', lat: 23.73, lon: 92.72, zone: 'east', winterWeather: 'Dry winter hill skies with low light pollution away from town ridges.', spot: 'Champhai hills, Reiek, Phawngpui outskirts' },
+      { id: 'nagaland', name: 'Nagaland', type: 'State', city: 'Kohima', lat: 25.67, lon: 94.11, zone: 'east', winterWeather: 'Cold, clear mountain nights across ridges; early eastern dawn shifts pre-dawn windows earlier.', spot: 'Dzukou Valley trailheads, Khonoma' },
+      { id: 'odisha', name: 'Odisha', type: 'State', city: 'Bhubaneswar', lat: 20.30, lon: 85.82, zone: 'coastal', winterWeather: 'Mild coastal winters; interior hill districts offer darker skies and less haze.', spot: 'Similipal outskirts, Daringbadi, Koraput hills' },
+      { id: 'punjab', name: 'Punjab', type: 'State', city: 'Chandigarh', lat: 30.73, lon: 76.78, zone: 'plains', winterWeather: 'Cold winter plains; dense morning fog can obscure pre-dawn events—clear post-front nights excel.', spot: 'Shivalik foothills, Hoshiarpur kandi belt' },
+      { id: 'rajasthan', name: 'Rajasthan', type: 'State', city: 'Jaipur', lat: 26.91, lon: 75.79, zone: 'arid', winterWeather: 'Dry desert winter skies; cold nights after midnight with minimal dew.', spot: 'Sam/Jaisalmer Thar dunes, Mount Abu, Kumbhalgarh' },
+      { id: 'sikkim', name: 'Sikkim', type: 'State', city: 'Gangtok', lat: 27.33, lon: 88.61, zone: 'alpine', winterWeather: 'Thin crisp Himalayan air at high altitude; rapid temperature drops after sunset.', spot: 'Lachung, Lachen, Pelling ridges' },
+      { id: 'tamil-nadu', name: 'Tamil Nadu', type: 'State', city: 'Chennai', lat: 13.08, lon: 80.27, zone: 'coastal', winterWeather: 'Post-northeast-monsoon clearing brings steady winter nights; Sirius and southern stars ride high.', spot: 'Kavalur (Vainu Bappu area), Kodaikanal, Yelagiri' },
+      { id: 'telangana', name: 'Telangana', type: 'State', city: 'Hyderabad', lat: 17.39, lon: 78.49, zone: 'coastal', winterWeather: 'Cool, dry Deccan plateau winters—minimal fog and steady seeing for lunar craters and planets.', spot: 'Ananthagiri Hills, Amrabad fringes, Nallamala' },
+      { id: 'tripura', name: 'Tripura', type: 'State', city: 'Agartala', lat: 23.83, lon: 91.29, zone: 'east', winterWeather: 'Mild winter evenings with light early-morning valley mist.', spot: 'Jampui Hills, Sepahijala outskirts' },
+      { id: 'uttar-pradesh', name: 'Uttar Pradesh', type: 'State', city: 'Lucknow', lat: 26.85, lon: 80.95, zone: 'plains', winterWeather: 'Chilly winter evenings; expect fog windows in northern districts—pick clear breeze nights.', spot: 'Sonbhadra hills, Dudhwa outskirts, Bundelkhand' },
+      { id: 'uttarakhand', name: 'Uttarakhand', type: 'State', city: 'Dehradun', lat: 30.32, lon: 78.03, zone: 'alpine', winterWeather: 'Clear mountain seeing above valley inversion layers.', spot: 'Devasthal (ARIES), Nainital hills, Auli, Munsiyari' },
+      { id: 'west-bengal', name: 'West Bengal', type: 'State', city: 'Kolkata', lat: 22.57, lon: 88.36, zone: 'east', winterWeather: 'Mild delta evenings with haze near metros; Darjeeling hills offer crisp winter skies.', spot: 'Sandakphu, Darjeeling outskirts, Purulia (Ayodhya Hills)' },
+      { id: 'andaman-and-nicobar-islands', name: 'Andaman and Nicobar Islands', type: 'Union Territory', city: 'Sri Vijaya Puram', lat: 11.62, lon: 92.73, zone: 'coastal', winterWeather: 'Dark island skies and southern latitude view—southern stars stand high above the horizon.', spot: 'Shaheed Dweep (Neil), Swaraj Dweep (Havelock) quiet coasts' },
+      { id: 'chandigarh', name: 'Chandigarh', type: 'Union Territory', city: 'Chandigarh', lat: 30.73, lon: 76.78, zone: 'plains', winterWeather: 'Cool foothills air; best transparency right after winter rains clear haze.', spot: 'Morni Hills / Kasauli ridge drive' },
+      { id: 'dnh-and-dd', name: 'Dadra & Nagar Haveli and Daman & Diu', type: 'Union Territory', city: 'Daman', lat: 20.40, lon: 72.83, zone: 'coastal', winterWeather: 'Nearby IIIT Surat (~100 km); mild, clear coastal winter evenings.', spot: 'DNH forest belt, Diu quiet western coast' },
+      { id: 'delhi', name: 'Delhi (NCT)', type: 'Union Territory', city: 'New Delhi', lat: 28.61, lon: 77.21, zone: 'plains', winterWeather: 'Heavy urban glow and winter smog/fog—focus on Moon, planets, and bright stars or drive outside NCR.', spot: 'Sariska border (RJ), Aravalli / Alwar dark zones' },
+      { id: 'jammu-and-kashmir', name: 'Jammu and Kashmir', type: 'Union Territory', city: 'Srinagar', lat: 34.08, lon: 74.80, zone: 'alpine', winterWeather: 'Cold, crisp northern winter nights; northern constellations soar overhead while southern stars sit lower.', spot: 'Gulmarg fringes, Sonamarg, Pahalgam valley' },
+      { id: 'ladakh', name: 'Ladakh', type: 'Union Territory', city: 'Leh / Hanle', lat: 32.78, lon: 78.96, zone: 'alpine', winterWeather: 'India’s premier dark-sky sanctuary (Hanle). Extreme cold; unrivaled Milky Way and nebula clarity.', spot: 'Hanle Dark Sky Reserve, Pangong Tso, Nubra Valley' },
+      { id: 'lakshadweep', name: 'Lakshadweep', type: 'Union Territory', city: 'Kavaratti', lat: 10.57, lon: 72.64, zone: 'coastal', winterWeather: 'Low light pollution over open Arabian Sea; watch for brief horizon humidity.', spot: 'Outer lagoon beaches away from jetty lights' },
+      { id: 'puducherry', name: 'Puducherry', type: 'Union Territory', city: 'Puducherry', lat: 11.94, lon: 79.81, zone: 'coastal', winterWeather: 'Warm clear post-monsoon winter nights; Sirius and Canopus shine prominently.', spot: 'Auroville outskirts, Gingee hills inland' }
+    ];
+
+    // Verified 2027 Monthly Almanac Data (IST = UTC+5:30, AstroPixels / Fred Espenak)
+    const MONTHS = [
+      {
+        key: '2027-01', short: 'Jan', name: 'January 2027', season: 'winter',
+        moons: { new: '8 Jan, 01:54', first: '16 Jan, 02:04', full: '22 Jan, 17:47', last: '29 Jan, 16:25' },
+        events: (st, alts) => [
+          { date: '3 Jan, 07:00', title: 'Earth at Perihelion (0.98333 AU)', desc: 'Earth reaches its closest annual point to the Sun.' },
+          { date: '4 Jan, 00:00', title: 'Venus Greatest Western Elongation (47.0°W)', desc: `Bright morning star east-southeast before dawn${st.lon >= 88 ? ' (starts earlier in eastern India)' : ''}, rising over three hours ahead of sunrise.` },
+          { date: '4 Jan, 09:00', title: 'Quadrantid Meteor Shower Peak', desc: `Peak falls in daylight across India; watch pre-dawn on 4 Jan with a thin 13% crescent Moon${st.lat >= 27 ? ' (check for winter fog)' : ''}.` },
+          { date: '8 Jan, 01:54', title: 'New Moon — Dark-Sky Window', desc: `Best weekend for deep-sky targets: from ${st.city}, Orion Nebula (M42) peaks at ${alts[0].alt}° ${alts[0].dir}.` },
+          { date: '22 Jan, 17:47', title: 'Closest Full Moon of 2027 (Perigee 357,285 km)', desc: 'Perigee occurs at 03:19 IST; largest and brightest Full Moon of the year.' }
+        ]
+      },
+      {
+        key: '2027-02', short: 'Feb', name: 'February 2027', season: 'winter',
+        moons: { new: '6 Feb, 21:26', first: '14 Feb, 13:28', full: '21 Feb, 04:53', last: '28 Feb, 10:46' },
+        events: (st, alts) => [
+          { date: '3 Feb, 11:00', title: 'Mercury Greatest Eastern Elongation (18.3°E)', desc: 'Favorable evening apparition low in the west-southwest shortly after sunset.' },
+          { date: '6 Feb, 21:30', title: 'Annular Solar Eclipse (Not Visible in India)', desc: 'Occurs at New Moon over South America and Africa; dark skies across India for evening deep-sky observing.' },
+          { date: '11 Feb, 06:00', title: 'Jupiter at Opposition in Leo', desc: 'Shines all night at mag −2.4 near Regulus; prime window for cloud belts, Great Red Spot, and Galilean moons.' },
+          { date: '19 Feb, 21:00', title: 'Mars at Opposition in Leo', desc: 'Closest approach (~101 million km, mag −1.1, ~13.8″ disc); rises at sunset and pairs with Jupiter and the nearly full Moon.' },
+          { date: '21 Feb, 04:43', title: 'Deep Penumbral Lunar Eclipse (mag 0.927)', desc: `Visible pre-dawn across India—~93% of the Moon’s diameter enters Earth’s penumbra, producing a subtle shading on one limb before dawn.` }
+        ]
+      },
+      {
+        key: '2027-03', short: 'Mar', name: 'March 2027', season: 'spring',
+        moons: { new: '8 Mar, 14:59', first: '15 Mar, 21:55', full: '22 Mar, 16:14', last: '30 Mar, 06:24' },
+        events: (st, alts) => [
+          { date: '8 Mar, 14:59', title: 'New Moon — Milky Way Core Returns Pre-Dawn', desc: `Dry late-winter/spring air favors 6–7 Mar, and after moonset on 13–14 Mar (when the 30–40% Moon sets near midnight); Regulus peaks at ${alts[0].alt}° ${alts[0].dir} from ${st.city}.` },
+          { date: '17 Mar, 12:00', title: 'Mercury Greatest Western Elongation (27.6°W)', desc: 'Morning apparition low in the east before sunrise.' },
+          { date: '19–20 Mar', title: 'Moon Passes Jupiter & Mars in Leo', desc: 'Moon passes 0.9° from Jupiter (19 Mar, 15:35) and 4.3° from Mars (20 Mar, 00:03) for a bright evening grouping.' },
+          { date: '21 Mar, 01:55', title: 'Vernal Equinox', desc: 'Sun crosses the celestial equator northward; equal day and night.' },
+          { date: '31 Mar, 11:00', title: 'Mars 4.3° North of Jupiter', desc: 'Both bright post-opposition planets remain well placed in the evening sky in Leo.' }
+        ]
+      },
+      {
+        key: '2027-04', short: 'Apr', name: 'April 2027', season: 'spring',
+        moons: { new: '7 Apr, 05:21', first: '14 Apr, 04:27', full: '21 Apr, 03:57', last: '29 Apr, 01:48' },
+        events: (st, alts) => [
+          { date: '7 Apr, 05:21', title: 'New Moon — Pre-Dawn Galactic Core', desc: `Milky Way core climbs well above the southeast horizon by 02:00–03:00 IST; Spica culminates at ${alts[1].alt}° ${alts[1].dir}.` },
+          { date: '7 Apr, 22:00', title: 'Saturn in Conjunction with Sun', desc: 'Saturn passes behind the Sun and is temporarily unobservable.' },
+          { date: '15–16 Apr', title: 'Moon Near Jupiter & Mars', desc: 'Jupiter lies 1.0°N of Moon (15 Apr, 20:31) followed by Mars 3.3°N of Moon (16 Apr, 06:30).' },
+          { date: '21 Apr, 03:57', title: 'Full Moon', desc: 'Bright lunar glare washes out faint meteors and nebulae.' },
+          { date: '23 Apr, 07:00', title: 'Lyrid Meteor Shower Peak (Poor Conditions)', desc: 'Waning gibbous Moon (~95% lit) severely limits visible meteors to only the brightest fireballs.' }
+        ]
+      },
+      {
+        key: '2027-05', short: 'May', name: 'May 2027', season: 'spring',
+        moons: { new: '6 May, 16:28', first: '13 May, 10:14', full: '20 May, 16:29', last: '28 May, 19:28' },
+        events: (st, alts) => [
+          { date: '6 May, ~20:30', title: 'Eta Aquariid Meteor Shower (Best of 2027)', desc: `Peaks ~6 May, ~20:30 IST (IMO solar longitude 45.5°), under a new Moon (6 May, 16:28 IST). Watch pre-dawn (03:00–dawn) from a dark site; Indian latitudes favor its Aquarius radiant (IMO ZHR ~50 under ideal skies; lower effective rate depending on radiant altitude).` },
+          { date: '6 May, 16:28', title: 'New Moon — Last Pre-Monsoon Dark Window', desc: `Galactic core rises around midnight; Arcturus reaches ${alts[2].alt}° ${alts[2].dir} from ${st.city}.` },
+          { date: '7 May, 22:00', title: 'Venus 0.6° North of Saturn', desc: 'Tight pre-dawn planetary conjunction low in the eastern sky.' },
+          { date: '14 May, 16:28', title: 'Mars 1.1° North of Regulus', desc: 'Close evening pairing of orange Mars and blue-white Regulus in Leo, with the First Quarter Moon nearby.' },
+          { date: '28 May, 15:00', title: 'Mercury Greatest Eastern Elongation (22.9°E)', desc: 'Visible low in the west-northwest after sunset.' }
+        ]
+      },
+      {
+        key: '2027-06', short: 'Jun', name: 'June 2027', season: 'monsoon',
+        moons: { new: '5 Jun, 01:10', first: '11 Jun, 16:26', full: '19 Jun, 06:14', last: '27 Jun, 10:24' },
+        events: (st, alts) => [
+          { date: '5 Jun, 01:10', title: 'New Moon', desc: `Dark skies where monsoon clouds break; Antares peaks at ${alts[0].alt}° ${alts[0].dir} from ${st.city}.` },
+          { date: '9 Jun, 16:24', title: 'Jupiter 1.9° North of Moon', desc: 'Evening pairing as Jupiter gradually descends toward the western twilight.' },
+          { date: '16 Jun, 15:41', title: 'Venus 4.7° North of Aldebaran', desc: 'Pre-dawn pairing low in the eastern sky in Taurus.' },
+          { date: '19 Jun, 06:14', title: 'Full Moon', desc: 'Mid-year Full Moon rides low along the southern ecliptic.' },
+          { date: '21 Jun, 19:41', title: 'Summer Solstice', desc: 'Longest day of the year in the Northern Hemisphere; Sun reaches its northernmost declination.' }
+        ]
+      },
+      {
+        key: '2027-07', short: 'Jul', name: 'July 2027', season: 'monsoon',
+        moons: { new: '4 Jul, 08:32', first: '11 Jul, 00:09', full: '18 Jul, 21:15', last: '26 Jul, 22:25' },
+        events: (st, alts) => [
+          { date: '4 Jul, 08:32', title: 'New Moon', desc: `Best window for clear monsoon breaks (especially Ladakh/Spiti); Vega peaks at ${alts[1].alt}° ${alts[1].dir} from ${st.city}.` },
+          { date: '5 Jul, 11:00', title: 'Earth at Aphelion (1.01673 AU)', desc: 'Earth reaches its farthest annual distance from the Sun.' },
+          { date: '16 Jul, 00:00', title: 'Mercury Greatest Western Elongation (20.7°W)', desc: 'Pre-dawn apparition in the east-northeast, weather permitting.' },
+          { date: '18 Jul, 21:33', title: 'Shallow Penumbral Lunar Eclipse (mag 0.002)', desc: 'Moon barely grazes Earth’s outer shadow; visually imperceptible.' },
+          { date: '25 Jul, 11:53', title: 'Jupiter 0.4° North of Regulus', desc: 'Very close conjunction low in the western evening twilight.' },
+          { date: '28–30 Jul', title: 'Southern Delta Aquariid Meteor Shower', desc: 'Broad summer shower (AstroPixels 28 Jul; IMO commonly ~30 Jul); monsoon clouds are the main obstacle.' }
+        ]
+      },
+      {
+        key: '2027-08', short: 'Aug', name: 'August 2027', season: 'monsoon',
+        moons: { new: '2 Aug, 15:35 & 31 Aug, 23:11', first: '9 Aug, 10:24', full: '17 Aug, 12:59', last: '25 Aug, 07:57' },
+        events: (st, alts) => [
+          { date: '2 Aug, afternoon', title: 'Partial Solar Eclipse (most of India)', desc: ['arunachal-pradesh','assam','manipur','meghalaya','mizoram','nagaland','tripura'].includes(st.id) ? `Global totality 15:37 IST over Egypt/Arabia. In ${st.name}, coverage is negligible or not visible (0–8% across the far northeast).` : `Global totality 15:37 IST over Egypt/Arabia. Partial eclipse mid-to-late afternoon across most of India—deepest in south/west (Thiruvananthapuram ~61%, Bengaluru ~49%, Mumbai ~43%), shallower north/east (Delhi ~17%, Kolkata ~14%, Srinagar ~11%). Use ISO 12312-2 solar filters only.` },
+          { date: '13 Aug, 14:00', title: 'Perseid Meteor Shower Peak (Poor)', desc: 'Waxing gibbous Moon (~87% lit) plus monsoon cloud cover severely reduce visible meteors.' },
+          { date: '17 Aug, 12:44', title: 'Penumbral Lunar Eclipse (Not Visible in India)', desc: 'Occurs during Indian daytime (mag 0.546).' },
+          { date: '23 Aug, 20:06', title: 'Mars 1.7° North of Spica', desc: 'Evening pairing low in the west-southwest after sunset.' },
+          { date: '31 Aug, 23:11', title: 'Second New Moon of August', desc: `Jupiter is in solar conjunction (13:00 IST); Altair culminates at ${alts[2].alt}° ${alts[2].dir} from ${st.city}.` }
+        ]
+      },
+      {
+        key: '2027-09', short: 'Sep', name: 'September 2027', season: 'monsoon', targets: 'autumn',
+        moons: { new: '30 Sep, 08:06', first: '8 Sep, 00:01', full: '16 Sep, 04:34', last: '23 Sep, 15:50' },
+        events: (st, alts) => [
+          { date: '16 Sep, 04:34', title: 'Full Moon', desc: 'Early autumn Full Moon as the southwest monsoon begins retreating from northwest India.' },
+          { date: '21 Sep, 08:51', title: 'Mercury 0.2° South of Spica', desc: 'Very close conjunction low in the western evening twilight.' },
+          { date: '23 Sep, 11:32', title: 'Autumnal Equinox', desc: 'Sun crosses the celestial equator southward.' },
+          { date: '25 Sep, 03:00', title: 'Mercury Greatest Eastern Elongation (26.3°E)', desc: 'Evening apparition low in the west-southwest after sunset.' },
+          { date: '28 Sep, 18:00', title: 'Neptune at Opposition', desc: 'Up all night in Pisces (binoculars or telescope required; ~mag 7.8).' },
+          { date: '30 Sep, 08:06', title: 'New Moon — Post-Monsoon Transition', desc: `Dark skies return; Andromeda (M31) climbs to ${alts[1].alt}° ${alts[1].dir} from ${st.city}.` }
+        ]
+      },
+      {
+        key: '2027-10', short: 'Oct', name: 'October 2027', season: 'autumn',
+        moons: { new: '29 Oct, 19:06', first: '7 Oct, 17:17', full: '15 Oct, 19:17', last: '22 Oct, 22:59' },
+        events: (st, alts) => [
+          { date: '11 Oct, 20:00', title: 'Mercury 3.8° South of Venus', desc: 'Low western evening twilight pairing.' },
+          { date: '18 Oct, 06:00', title: 'Saturn at Opposition in Pisces', desc: 'Shines all night at mag +0.1; its rings are tilted ~13° toward Earth—clearly visible in small telescopes.' },
+          { date: '22 Oct, 06:00', title: 'Orionid Meteor Shower Peak (Fair)', desc: 'Waning Moon (~58% lit) brightens the pre-dawn sky; focus on the darker hour before moonrise or bright meteors.' },
+          { date: '29 Oct, 19:06', title: 'New Moon — Prime Post-Monsoon Dark Weekend', desc: `Clear autumn air; Fomalhaut culminates at ${alts[0].alt}° ${alts[0].dir} and M31 at ${alts[1].alt}° ${alts[1].dir}.` },
+          { date: '29 Oct, 19:17', title: 'Mars 3.7° North of Antares', desc: 'Two red-orange beacons low in the southwest evening twilight.' }
+        ]
+      },
+      {
+        key: '2027-11', short: 'Nov', name: 'November 2027', season: 'autumn',
+        moons: { new: '28 Nov, 08:54', first: '6 Nov, 13:30', full: '14 Nov, 08:56', last: '21 Nov, 06:18' },
+        events: (st, alts) => [
+          { date: '4 Nov, 14:00', title: 'Mercury Greatest Western Elongation (18.8°W)', desc: 'Crisp pre-dawn apparition in the east-southeast.' },
+          { date: '6 & 13 Nov', title: 'South & North Taurid Meteor Showers', desc: 'Low-rate showers known for slow, bright fireballs; South Taurids benefit from darker early-month skies.' },
+          { date: '18 Nov, 12:00', title: 'Leonid Meteor Shower Peak (Poor)', desc: 'Waning gibbous Moon (~80% lit) washes out fainter Leonids.' },
+          { date: '25 Nov, 06:00', title: 'Venus 0.3° South of Mars', desc: 'Striking close conjunction low in the southwest evening twilight after sunset.' },
+          { date: '28 Nov, 08:54', title: 'New Moon — Peak Clear-Sky Season', desc: `Comfortable, transparent nights across most of India; Pleiades (M45) peaks at ${alts[2].alt}° ${alts[2].dir}.` },
+          { date: '30 Nov, 15:00', title: 'Uranus at Opposition', desc: 'Visible all night in Taurus (~mag 5.6; easy in binoculars from dark sites).' }
+        ]
+      },
+      {
+        key: '2027-12', short: 'Dec', name: 'December 2027', season: 'winter',
+        moons: { new: '28 Dec, 01:42', first: '6 Dec, 10:52', full: '13 Dec, 21:39', last: '20 Dec, 14:41' },
+        events: (st, alts) => [
+          { date: '13 Dec, 21:39', title: 'Full Moon', desc: 'Bright winter Full Moon rides high in Taurus/Gemini.' },
+          { date: '15 Dec, 01:00', title: 'Geminid Meteor Shower Peak (Washed Out)', desc: 'Normally the strongest annual shower, but the ~98% waning gibbous Moon sits bright all night—only the brightest meteors pierce the glare.' },
+          { date: '22 Dec, 08:13', title: 'Winter Solstice', desc: 'Shortest day and longest observing night of the year in the Northern Hemisphere.' },
+          { date: '23 Dec, 10:00', title: 'Ursid Meteor Shower Peak', desc: 'Minor northern-sky shower under waning Moon.' },
+          { date: '28 Dec, 01:42', title: 'New Moon — Prime Winter Deep-Sky Window', desc: `Long, crisp nights with Orion returning to the evening sky: M42 peaks at ${alts[0].alt}° ${alts[0].dir} from ${st.city}.` },
+          { date: '29 Dec, 17:40', title: 'Mars 0.5° South of Moon', desc: 'Very thin crescent Moon pairs tightly with Mars low in the western evening sky.' }
+        ]
+      }
+    ];
+
+    const ALIAS_TO_ID = {
+      'nct of delhi': 'delhi',
+      'delhi': 'delhi',
+      'orissa': 'odisha',
+      'uttaranchal': 'uttarakhand',
+      'pondicherry': 'puducherry',
+      'dadra and nagar haveli and daman and diu': 'dnh-and-dd',
+      'dadra & nagar haveli and daman & diu': 'dnh-and-dd',
+      'dadra and nagar haveli': 'dnh-and-dd',
+      'daman and diu': 'dnh-and-dd',
+      'daman & diu': 'dnh-and-dd',
+      'dadara & nagar havelli': 'dnh-and-dd',
+      'jammu & kashmir': 'jammu-and-kashmir',
+      'andaman & nicobar': 'andaman-and-nicobar-islands',
+      'andaman & nicobar islands': 'andaman-and-nicobar-islands',
+      'andaman and nicobar': 'andaman-and-nicobar-islands',
+      'arunanchal pradesh': 'arunachal-pradesh',
+      'telengana': 'telangana'
+    };
+
+    const STATE_BY_ID = Object.fromEntries(STATES.map(s => [s.id, s]));
+    const STATE_BY_NAME = Object.fromEntries(STATES.map(s => [s.name.toLowerCase(), s]));
+    const MONTH_BY_KEY = Object.fromEntries(MONTHS.map(m => [m.key, m]));
+
+    function resolveState(rawName) {
+      if (!rawName) return null;
+      const clean = String(rawName).trim().toLowerCase().replace(/\s+/g, ' ');
+      if (ALIAS_TO_ID[clean]) return STATE_BY_ID[ALIAS_TO_ID[clean]];
+      if (STATE_BY_NAME[clean]) return STATE_BY_NAME[clean];
+      const slug = clean.replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (STATE_BY_ID[slug]) return STATE_BY_ID[slug];
+      return STATES.find(s => s.name.toLowerCase().includes(clean) || clean.includes(s.name.toLowerCase())) || null;
+    }
+
+    function meridianInfo(lat, dec) {
+      const diff = lat - dec;
+      const alt = Math.max(0, Math.min(90, Math.round(90 - Math.abs(diff))));
+      const dir = Math.abs(diff) <= 2 ? 'Zenith' : (diff > 0 ? 'S' : 'N');
+      return { alt, dir };
+    }
+
+    function getWeatherNote(st, season) {
+      if (season === 'winter') return st.winterWeather;
+      return SEASON_WEATHER[season][st.zone];
+    }
+
+    let selectedMonthKey = '2027-01';
+    let selectedStateId = 'gujarat';
+    let activeZone = 'all';
+    let searchTerm = '';
+
+    const pageHeading = document.getElementById('pageHeading');
+    const detailPaneTitle = document.getElementById('detailPaneTitle');
+    const detailHash = document.getElementById('detailHash');
+    const detailContent = document.getElementById('detailContent');
+    const monthSelect = document.getElementById('monthSelect');
+    const stateSelect = document.getElementById('stateSelect');
+    const zoneSelect = document.getElementById('zoneSelect');
+    const dirGrid = document.getElementById('directoryGrid');
+    const dirCount = document.getElementById('dirCount');
+    const tooltip = document.getElementById('mapTooltip');
+    const btnTheme = document.getElementById('btnTheme');
+
+    // Theme management with persistent localStorage
+    function applyTheme(theme) {
+      const t = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      btnTheme.textContent = t === 'dark' ? 'Light mode' : 'Dark mode';
+      btnTheme.setAttribute('aria-pressed', String(t === 'dark'));
+      try { localStorage.setItem('astra-sky-atlas-theme', t); } catch (e) {}
+    }
+
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem('astra-sky-atlas-theme'); } catch (e) {}
+      applyTheme(saved === 'dark' ? 'dark' : 'light');
+    }
+
+    btnTheme.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+
+    function copyTextWithFeedback(text, btnEl) {
+      const orig = btnEl.textContent;
+      const done = () => {
+        btnEl.textContent = 'Copied';
+        clearTimeout(btnEl._t);
+        btnEl._t = setTimeout(() => { btnEl.textContent = orig; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, onDone) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); onDone(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function updateHash() {
+      const h = `#${selectedMonthKey}/${selectedStateId}`;
+      try { history.replaceState(null, '', h); } catch (e) { window.location.hash = h; }
+    }
+
+    function initDropdowns() {
+      monthSelect.innerHTML = MONTHS.map(m => `<option value="${m.key}">${m.name}</option>`).join('');
+      const statesOnly = STATES.filter(s => s.type === 'State');
+      const utsOnly = STATES.filter(s => s.type === 'Union Territory');
+      stateSelect.innerHTML = `
+        <optgroup label="States (${statesOnly.length})">
+          ${statesOnly.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+        </optgroup>
+        <optgroup label="Union Territories (${utsOnly.length})">
+          ${utsOnly.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+        </optgroup>
+      `;
+    }
+
+    function syncDropdowns() {
+      monthSelect.value = selectedMonthKey;
+      stateSelect.value = selectedStateId;
+      zoneSelect.value = activeZone;
+    }
+
+    function renderDetail() {
+      const m = MONTH_BY_KEY[selectedMonthKey] || MONTHS[0];
+      const st = STATE_BY_ID[selectedStateId] || STATE_BY_ID['gujarat'];
+      const zone = ZONE_META[st.zone];
+      const targets = SEASON_TARGETS[m.targets || m.season];
+      const alts = targets.map(t => ({ ...t, ...meridianInfo(st.lat, t.dec) }));
+      const events = m.events(st, alts);
+      const weatherNote = getWeatherNote(st, m.season);
+      const hashStr = `#${m.key}/${st.id}`;
+
+      pageHeading.textContent = `India Sky Atlas — ${m.name}`;
+      detailPaneTitle.textContent = `${m.name} Sky Brief`;
+      detailHash.textContent = hashStr;
+
+      const altHtml = alts.map(t => `
+        <div class="alt-cell">
+          <span class="alt-val mono">${t.alt}&deg; ${t.dir}</span>
+          <span class="alt-label">${t.name} peak</span>
+        </div>
+      `).join('');
+
+      const eventsHtml = events.map(ev => `
+        <li class="event-row">
+          <div class="event-date mono">${ev.date}</div>
+          <div>
+            <div class="event-title">${ev.title}</div>
+            <p class="event-desc">${ev.desc}</p>
+          </div>
+        </li>
+      `).join('');
+
+      detailContent.innerHTML = `
+        <div class="state-head">
+          <div>
+            <h2 class="state-name">${st.name}</h2>
+            <div class="state-sub">${st.type} &middot; ${st.city} (<span class="mono">${st.lat.toFixed(2)}&deg;N, ${st.lon.toFixed(2)}&deg;E</span>) &middot; ${zone.label}</div>
+          </div>
+        </div>
+
+        <div class="alt-strip" aria-label="Calculated meridian peak altitudes for ${st.name}">
+          ${altHtml}
+        </div>
+
+        <div class="moon-strip" aria-label="Moon phases in IST for ${m.name}">
+          <div class="moon-item"><span>New Moon</span><strong class="mono">${m.moons.new}</strong></div>
+          <div class="moon-item"><span>First Quarter</span><strong class="mono">${m.moons.first}</strong></div>
+          <div class="moon-item"><span>Full Moon</span><strong class="mono">${m.moons.full}</strong></div>
+          <div class="moon-item"><span>Last Quarter</span><strong class="mono">${m.moons.last}</strong></div>
+        </div>
+
+        <div class="sky-note">
+          <strong>${m.short} conditions:</strong> ${weatherNote}
+        </div>
+
+        <div class="section-heading">Observable Events &mdash; ${m.name} (IST)</div>
+        <ul class="event-list">${eventsHtml}</ul>
+
+        <div class="dark-spots">
+          <strong>Dark-sky hubs:</strong> ${st.spot}
+        </div>
+
+        <div class="share-row">
+          <span class="hash-readout mono">${hashStr}</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" id="btnCopyLink" type="button">Copy direct link</button>
+            <button class="btn" id="btnBackMap" type="button">Back to map</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnCopyLink').addEventListener('click', (e) => {
+        const base = window.location.href.split('#')[0];
+        copyTextWithFeedback(`${base}${hashStr}`, e.currentTarget);
+      });
+      document.getElementById('btnBackMap').addEventListener('click', () => {
+        document.getElementById('mapStage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      syncSelectionClasses();
+    }
+
+    function matchesFilters(st) {
+      const zoneOk = activeZone === 'all' || st.zone === activeZone;
+      const q = searchTerm.trim().toLowerCase();
+      const searchOk = !q || st.name.toLowerCase().includes(q) || st.city.toLowerCase().includes(q) || st.spot.toLowerCase().includes(q);
+      return zoneOk && searchOk;
+    }
+
+    function renderDirectory() {
+      const visible = STATES.filter(matchesFilters);
+      dirCount.textContent = `${visible.length} region${visible.length === 1 ? '' : 's'}`;
+      dirGrid.innerHTML = visible.map(st => {
+        const sel = st.id === selectedStateId ? ' selected' : '';
+        return `<a class="dir-link${sel}" href="#${selectedMonthKey}/${st.id}" data-state-id="${st.id}">
+          <span>${st.name}</span>
+          <span class="dir-lat mono">${st.lat.toFixed(1)}&deg;N</span>
+        </a>`;
+      }).join('');
+
+      dirGrid.querySelectorAll('.dir-link').forEach(a => {
+        a.addEventListener('click', e => {
+          e.preventDefault();
+          selectState(a.dataset.stateId, true);
+        });
+      });
+    }
+
+    function syncSelectionClasses() {
+      d3.selectAll('.state-link').each(function() {
+        const id = this.getAttribute('data-state-id');
+        const st = STATE_BY_ID[id];
+        const isSel = id === selectedStateId;
+        const isDim = st ? !matchesFilters(st) : false;
+        this.classList.toggle('selected', isSel);
+        this.classList.toggle('dimmed', isDim);
+        this.setAttribute('aria-current', isSel ? 'true' : 'false');
+      });
+      dirGrid.querySelectorAll('.dir-link').forEach(a => {
+        a.classList.toggle('selected', a.dataset.stateId === selectedStateId);
+      });
+    }
+
+    function selectState(id, pushHash) {
+      if (!STATE_BY_ID[id]) return;
+      selectedStateId = id;
+      syncDropdowns();
+      renderDetail();
+      renderDirectory();
+      if (pushHash) updateHash();
+    }
+
+    function selectMonth(key, pushHash) {
+      if (!MONTH_BY_KEY[key]) return;
+      selectedMonthKey = key;
+      syncDropdowns();
+      renderDetail();
+      renderDirectory();
+      if (pushHash) updateHash();
+    }
+
+    document.getElementById('btnPrevMonth').addEventListener('click', () => {
+      const idx = MONTHS.findIndex(m => m.key === selectedMonthKey);
+      const nextIdx = (idx - 1 + MONTHS.length) % MONTHS.length;
+      selectMonth(MONTHS[nextIdx].key, true);
+    });
+
+    document.getElementById('btnNextMonth').addEventListener('click', () => {
+      const idx = MONTHS.findIndex(m => m.key === selectedMonthKey);
+      const nextIdx = (idx + 1) % MONTHS.length;
+      selectMonth(MONTHS[nextIdx].key, true);
+    });
+
+    document.getElementById('stateSearch').addEventListener('input', e => {
+      searchTerm = e.target.value;
+      renderDirectory();
+      syncSelectionClasses();
+    });
+
+    monthSelect.addEventListener('change', e => {
+      selectMonth(e.target.value, true);
+    });
+
+    stateSelect.addEventListener('change', e => {
+      selectState(e.target.value, true);
+    });
+
+    zoneSelect.addEventListener('change', e => {
+      activeZone = e.target.value;
+      renderDirectory();
+      syncSelectionClasses();
+    });
+
+    async function initMap() {
+      const urls = [
+        'https://cdn.jsdelivr.net/gh/udit-001/india-maps-data@main/geojson/india.geojson',
+        'https://cdn.jsdelivr.net/gh/udit-001/india-maps-data@master/geojson/india.geojson'
+      ];
+      const svg = d3.select('#indiaMap');
+      const loading = document.getElementById('mapLoading');
+      const stage = document.getElementById('mapStage');
+
+      try {
+        let geo = null;
+        for (const u of urls) {
+          const res = await fetch(u);
+          if (res.ok) { geo = await res.json(); break; }
+        }
+        if (!geo) throw new Error('GeoJSON fetch failed');
+
+        const width = 640, height = 700;
+        const projection = d3.geoMercator().fitExtent([[18, 18], [width - 18, height - 18]], geo);
+        const pathGen = d3.geoPath().projection(projection);
+
+        loading.style.display = 'none';
+
+        const g = svg.append('g').attr('class', 'states-layer');
+
+        geo.features.forEach(feat => {
+          const p = feat.properties || {};
+          const raw = p.st_nm || p.ST_NM || p.NAME_1 || p.name || p.state || p.State || p.ADMIN || '';
+          const st = resolveState(raw);
+          const id = st ? st.id : String(raw).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const displayName = st ? st.name : (raw || 'Region');
+          const fill = st ? ZONE_META[st.zone].cssVar : 'var(--z-plains)';
+
+          const link = g.append('a')
+            .attr('href', `#${selectedMonthKey}/${id}`)
+            .attr('class', 'state-link')
+            .attr('data-state-id', id)
+            .attr('tabindex', '0')
+            .attr('role', 'link')
+            .attr('aria-label', `View sky brief for ${displayName}`);
+
+          link.append('path')
+            .datum(feat)
+            .attr('class', 'state-path')
+            .attr('d', pathGen)
+            .attr('fill', fill);
+
+          const onActivate = (evt) => {
+            evt.preventDefault();
+            if (st) selectState(st.id, true);
+          };
+
+          link.on('click', onActivate)
+            .on('keydown', (evt) => {
+              if (evt.key === 'Enter' || evt.key === ' ') onActivate(evt);
+            })
+            .on('mousemove', (evt) => {
+              const rect = stage.getBoundingClientRect();
+              const curMonth = MONTH_BY_KEY[selectedMonthKey] || MONTHS[0];
+              const primaryTarget = SEASON_TARGETS[curMonth.targets || curMonth.season][0];
+              const info = st ? meridianInfo(st.lat, primaryTarget.dec) : null;
+              tooltip.innerHTML = st
+                ? `<strong>${st.name}</strong>${ZONE_META[st.zone].label}<br><span class="mono">${primaryTarget.name}: ${info.alt}&deg; ${info.dir}</span>`
+                : `<strong>${displayName}</strong>`;
+              tooltip.style.left = `${Math.min(rect.width - 200, Math.max(8, evt.clientX - rect.left + 12))}px`;
+              tooltip.style.top = `${Math.max(8, evt.clientY - rect.top - 12)}px`;
+              tooltip.classList.add('visible');
+            })
+            .on('mouseleave', () => tooltip.classList.remove('visible'));
+        });
+
+        // IIIT Surat home hub marker
+        const suratPt = projection([72.95, 21.27]);
+        if (suratPt) {
+          svg.append('circle')
+            .attr('cx', suratPt[0])
+            .attr('cy', suratPt[1])
+            .attr('r', 4)
+            .attr('class', 'city-dot')
+            .append('title')
+            .text('IIIT Surat Campus, Kholvad/Kamrej (21.27°N, 72.95°E)');
+        }
+
+        syncSelectionClasses();
+      } catch (err) {
+        loading.innerHTML = `Map boundaries could not be loaded right now.<br><span>Use the 36-region index below—all sky calculations work directly.</span>`;
+        document.getElementById('mapStatus').textContent = 'Directory Active';
+      }
+    }
+
+    function applyHash() {
+      const h = window.location.hash || '';
+      const fullMatch = h.match(/^#(2027-(?:0[1-9]|1[0-2]))\/([a-z0-9-]+)$/);
+      const legacyMatch = h.match(/^#state-([a-z0-9-]+)$/);
+      if (fullMatch) {
+        if (MONTH_BY_KEY[fullMatch[1]]) selectedMonthKey = fullMatch[1];
+        if (STATE_BY_ID[fullMatch[2]]) selectedStateId = fullMatch[2];
+      } else if (legacyMatch && STATE_BY_ID[legacyMatch[1]]) {
+        selectedStateId = legacyMatch[1];
+      }
+      syncDropdowns();
+      renderDetail();
+      renderDirectory();
+    }
+
+    window.addEventListener('hashchange', applyHash);
+    initTheme();
+    initDropdowns();
+    applyHash();
+    initMap();
+  </script>
+</body>
+</html>
